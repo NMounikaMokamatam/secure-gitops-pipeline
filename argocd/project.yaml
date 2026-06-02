@@ -1,0 +1,38 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: secure-gitops
+  namespace: argocd
+spec:
+  description: Secure GitOps Pipeline project
+
+  sourceRepos:
+  - https://github.com/YOUR_GITHUB_USERNAME/secure-gitops-pipeline.git
+
+  destinations:
+  - namespace: app
+    server: https://kubernetes.default.svc
+  - namespace: vault
+    server: https://kubernetes.default.svc
+
+  # Only allow specific resource kinds
+  namespaceResourceWhitelist:
+  - group: apps
+    kind: Deployment
+  - group: ""
+    kind: Service
+  - group: ""
+    kind: ServiceAccount
+  - group: autoscaling
+    kind: HorizontalPodAutoscaler
+
+  clusterResourceWhitelist:
+  - group: ""
+    kind: Namespace
+
+  roles:
+  - name: deploy-only
+    description: CI/CD role — sync only
+    policies:
+    - p, proj:secure-gitops:deploy-only, applications, sync, secure-gitops/*, allow
+    - p, proj:secure-gitops:deploy-only, applications, get,  secure-gitops/*, allow
